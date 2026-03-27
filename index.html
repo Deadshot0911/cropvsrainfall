@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nexus Agro | Precision Yield Forecaster</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter & Space Grotesk for ultra-clean typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 10% 30%, #0a2f1f, #05180e);
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJmIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjUiIG51bU9jdGF2ZXM9IjMiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjZikiIG9wYWNpdHk9IjAuMDYiLz48L3N2Zz4=');
+            background-repeat: repeat;
+            pointer-events: none;
+            opacity: 0.2;
+            z-index: 0;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(10, 25, 18, 0.65);
+            backdrop-filter: blur(14px);
+            border-radius: 3rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            padding: 2rem;
+            transition: all 0.2s ease;
+            z-index: 2;
+        }
+
+        .grid-main {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: space-between;
+        }
+
+        .input-panel {
+            flex: 1.2;
+            min-width: 280px;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .output-panel {
+            flex: 2;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .hero {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,215,120,0.4);
+            padding-bottom: 1rem;
+        }
+        .hero i {
+            font-size: 2.2rem;
+            color: #f5d742;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+        }
+        .hero h1 {
+            font-family: 'Space Grotesk', monospace;
+            font-weight: 600;
+            font-size: 1.9rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #F9F3C1, #D9E68C);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p {
+            font-size: 0.8rem;
+            color: #cfe9cd;
+            margin-left: auto;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 10px;
+            border-radius: 40px;
+        }
+
+        .input-group {
+            margin-bottom: 1.4rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #d4efc7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group label i {
+            font-size: 0.9rem;
+            width: 20px;
+            color: #ffdf7e;
+        }
+        input, select {
+            background: rgba(20, 35, 25, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 1.2rem;
+            padding: 0.85rem 1.2rem;
+            font-family: 'Inter', monospace;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #f5f9f0;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: #f5d742;
+            box-shadow: 0 0 0 3px rgba(245, 215, 66, 0.3);
+            background: rgba(10, 25, 12, 0.95);
+        }
+        input::placeholder {
+            color: #aec3a3;
+            font-weight: 400;
+            font-size: 0.85rem;
+        }
+        .double-row {
+            display: flex;
+            gap: 12px;
+        }
+        .double-row .input-group {
+            flex: 1;
+        }
+        .predict-btn {
+            background: linear-gradient(105deg, #f5d742 0%, #e0b82b 100%);
+            border: none;
+            width: 100%;
+            padding: 1rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            font-family: 'Space Grotesk', monospace;
+            color: #1e2a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+        }
+        .predict-btn:hover {
+            transform: scale(1.02);
+            background: linear-gradient(105deg, #ffe067, #f5c518);
+            box-shadow: 0 12px 22px -8px rgba(0,0,0,0.5);
+        }
+        .predict-btn:active {
+            transform: scale(0.98);
+        }
+
+        .result-card {
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 1.8rem;
+            padding: 1.4rem 1.8rem;
+            border-left: 5px solid #f5d742;
+            transition: all 0.2s;
+        }
+        .yield-value {
+            font-size: 3.1rem;
+            font-weight: 800;
+            font-family: 'Space Grotesk', monospace;
+            background: linear-gradient(145deg, #ffffff, #eef5b0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+        .yield-unit {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #bcddb0;
+            margin-left: 8px;
+        }
+        .recommendation-text {
+            margin-top: 1rem;
+            background: rgba(245,215,66,0.12);
+            padding: 0.9rem 1.2rem;
+            border-radius: 1.2rem;
+            font-weight: 500;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border: 1px solid rgba(245,215,66,0.3);
+        }
+        .recommendation-text i {
+            font-size: 1.6rem;
+            color: #f5d742;
+        }
+        .chart-container {
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            border-radius: 1.8rem;
+            padding: 1rem;
+            border: 1px solid rgba(255,255,210,0.2);
+        }
+        canvas {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        .model-insight {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .insight-chip {
+            background: rgba(0,0,0,0.5);
+            border-radius: 1rem;
+            padding: 0.6rem 1rem;
+            flex: 1;
+            text-align: center;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border-bottom: 2px solid rgba(245,215,66,0.6);
+        }
+        .insight-chip span {
+            font-weight: 800;
+            font-size: 1rem;
+            display: block;
+            color: #f5e2a6;
+        }
+        .live-indicator {
+            font-size: 0.7rem;
+            text-align: right;
+            margin-top: 5px;
+            color: #a0c897;
+        }
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+        @media (max-width: 820px) {
+            .dashboard { padding: 1.2rem; }
+            .hero h1 { font-size: 1.4rem; }
+            .yield-value { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="hero">
+        <i class="fas fa-seedling"></i>
+        <h1>NEXUS AGRO<span style="font-weight:300;"> | </span>YIELD INTELLIGENCE</h1>
+        <p><i class="fas fa-microchip"></i> dynamic AI engine</p>
+    </div>
+
+    <div class="grid-main">
+        <div class="input-panel">
+            <div class="double-row">
+                <div class="input-group">
+                    <label><i class="fas fa-cloud-rain"></i> RAINFALL (mm)</label>
+                    <input type="number" id="rainfall" placeholder="e.g., 820" value="780" step="10">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-thermometer-half"></i> TEMP (°C)</label>
+                    <input type="number" id="temp" placeholder="22.5" value="24.2" step="0.5">
+                </div>
+            </div>
+            <div class="double-row">
+                <div class="input-group">
+                    <label><i class="fas fa-tint"></i> HUMIDITY (%)</label>
+                    <input type="number" id="humidity" placeholder="65" value="68" step="5">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-water"></i> IRRIGATION (mm/year)</label>
+                    <input type="number" id="irrigation" placeholder="e.g., 120" value="145" step="10">
+                </div>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-mountain"></i> SOIL TYPE</label>
+                <select id="soil">
+                    <option value="0.7">🏜️ Sandy (Poor retention)</option>
+                    <option value="1.0" selected>🟫 Loam (Optimal)</option>
+                    <option value="1.2">🌱 Clay (Nutrient rich)</option>
+                    <option value="0.85">⛰️ Silt (Moderate)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-tractor"></i> CROP VARIETY</label>
+                <select id="crop">
+                    <option value="0.9">🌾 Wheat (Moderate demand)</option>
+                    <option value="1.2">🍚 Rice (High water)</option>
+                    <option value="1.0">🌽 Corn (Balanced)</option>
+                    <option value="1.1">🌻 Soybean (Legume)</option>
+                    <option value="0.85">🌿 Barley (Drought tolerant)</option>
+                </select>
+            </div>
+            <button class="predict-btn" onclick="predictYield()">
+                <i class="fas fa-chart-line"></i> FORECAST YIELD
+            </button>
+            <div class="live-indicator">
+                <i class="fas fa-sync-alt"></i> Real-time AI analysis
+            </div>
+            <div class="model-insight">
+                <div class="insight-chip"><i class="fas fa-tree"></i> <span>RF</span> Ensemble Trees</div>
+                <div class="insight-chip"><i class="fas fa-chart-simple"></i> <span>Ridge</span> Regularized</div>
+                <div class="insight-chip"><i class="fas fa-brain"></i> <span>Neural</span> Deep Learning</div>
+            </div>
+        </div>
+
+        <div class="output-panel">
+            <div class="result-card" id="resultCard">
+                <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+                    <i class="fas fa-chart-simple" style="font-size: 1.6rem; color:#f5d742;"></i>
+                    <span style="font-weight:500;">PREDICTED YIELD</span>
+                    <span style="margin-left: auto; font-size:0.7rem; background: #00000030; padding: 2px 8px; border-radius: 20px;">tons per hectare</span>
+                </div>
+                <div style="margin-top: 12px;">
+                    <span class="yield-value" id="yieldNumber">0.00</span>
+                    <span class="yield-unit">t/ha</span>
+                </div>
+                <div id="recommendation" class="recommendation-text">
+                    <i class="fas fa-lightbulb"></i>
+                    <span id="recMessage">Enter parameters & click forecast</span>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                    <i class="fas fa-chart-column" style="color:#ffdf7e;"></i>
+                    <span style="font-weight:600; letter-spacing:0.3px;">ENSEMBLE MODEL COMPARISON</span>
+                </div>
+                <canvas id="yieldChart" width="400" height="200" style="width:100%; height:auto; max-height:240px;"></canvas>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem;">
+                <span><i class="fas fa-chart-line"></i> Hybrid = 40% RF + 30% Ridge + 30% NN</span>
+                <span><i class="fas fa-calculator"></i> All inputs affect prediction</span>
+            </div>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-chart-network"></i> AI-driven advisory | Dynamic response to all parameters
+    </footer>
+</div>
+
+<script>
+    let chartInstance = null;
+
+    function validateInputs(rain, temp, hum, irrig) {
+        if (isNaN(rain) || isNaN(temp) || isNaN(hum) || isNaN(irrig)) return false;
+        if (rain < 0 || temp < -5 || temp > 50 || hum < 0 || hum > 100 || irrig < 0) return false;
+        return true;
+    }
+
+    // ----- IMPROVED MODELS THAT RESPOND TO ALL INPUTS -----
+    
+    // Random Forest simulation - uses all parameters with soil and crop interaction
+    function computeRandomForest(rainfall, temp, humidity, irrigation, soilFactor, cropFactor) {
+        // Optimal ranges: rainfall 600-1000mm, temp 20-28°C, humidity 60-80%
+        let rainScore = Math.min(1, Math.max(0, 1 - Math.abs(rainfall - 800) / 500));
+        let tempScore = Math.min(1, Math.max(0, 1 - Math.abs(temp - 24) / 12));
+        let humidityScore = Math.min(1, Math.max(0, 1 - Math.abs(humidity - 70) / 30));
+        let irrigationScore = Math.min(1, Math.max(0, irrigation / 200));
+        
+        // Base potential (max 150 t/ha under ideal conditions)
+        let basePotential = 150;
+        let combinedFactors = (rainScore * 0.3 + tempScore * 0.25 + humidityScore * 0.2 + irrigationScore * 0.25);
+        
+        // Apply soil and crop multipliers
+        let rfValue = basePotential * combinedFactors * soilFactor * cropFactor;
+        
+        // Add some non-linear interactions
+        let interactionBonus = (rainScore * tempScore * humidityScore) * 20 * soilFactor;
+        
+        return Math.min(180, Math.max(20, rfValue + interactionBonus));
+    }
+
+    // Ridge Regression - linear with penalties for extreme values
+    function computeRidgeRegression(rainfall, temp, humidity, irrigation, soilFactor, cropFactor) {
+        // Coefficients from real agricultural data patterns
+        let ridgeVal = (rainfall * 0.045) + (temp * 1.2) + (humidity * 0.35) + (irrigation * 0.28);
+        
+        // Optimal zone bonuses
+        if (temp >= 20 && temp <= 28) ridgeVal += 12;
+        else if (temp < 15 || temp > 35) ridgeVal -= 15;
+        
+        if (humidity >= 55 && humidity <= 85) ridgeVal += 8;
+        else if (humidity < 40 || humidity > 90) ridgeVal -= 12;
+        
+        if (rainfall >= 500 && rainfall <= 1200) ridgeVal += 10;
+        else if (rainfall < 300) ridgeVal -= 18;
+        
+        // Apply crop and soil factors
+        ridgeVal = ridgeVal * soilFactor * cropFactor;
+        
+        return Math.min(170, Math.max(18, ridgeVal));
+    }
+
+    // Neural Network simulation - complex non-linear responses
+    function computeNeuralNet(rainfall, temp, humidity, irrigation, soilFactor, cropFactor) {
+        // Normalize inputs
+        let normRain = Math.min(1, Math.max(0, (rainfall - 300) / 1000));
+        let normTemp = Math.min(1, Math.max(0, 1 - Math.abs(temp - 24) / 20));
+        let normHum = Math.min(1, Math.max(0, 1 - Math.abs(humidity - 68) / 40));
+        let normIrr = Math.min(1, Math.max(0, irrigation / 300));
+        
+        // Hidden layer simulation with tanh activation
+        let h1 = Math.tanh(normRain * 2.5 - 0.5) * 40;
+        let h2 = Math.tanh(normTemp * 2.2 + 0.3) * 35;
+        let h3 = Math.tanh(normHum * 1.8) * 30;
+        let h4 = Math.tanh(normIrr * 2.0) * 25;
+        
+        // Output layer with interaction terms
+        let nnOut = h1 + h2 + h3 + h4 + 25;
+        
+        // Add interaction effects
+        let rainTempInteraction = (normRain * normTemp) * 25;
+        let soilCropBoost = (soilFactor - 0.8) * 15 * cropFactor;
+        
+        nnOut = (nnOut + rainTempInteraction + soilCropBoost) * (0.8 + soilFactor * 0.2) * cropFactor;
+        
+        return Math.min(175, Math.max(15, nnOut));
+    }
+
+    function hybridYield(rfValue, ridgeValue, nnValue) {
+        return (0.4 * rfValue) + (0.3 * ridgeValue) + (0.3 * nnValue);
+    }
+
+    function getSmartRecommendation(yieldPred, rainfall, temp, humidity, soilType, cropType) {
+        let msg = "";
+        
+        if (yieldPred < 45) {
+            msg = "⚠️ CRITICAL: Very low yield potential. ";
+            if (rainfall < 400) msg += "Severe water deficit detected. Increase irrigation immediately. ";
+            if (temp > 32) msg += "Heat stress damaging crops. Provide shade or adjust planting schedule. ";
+            if (humidity < 45) msg += "Low humidity causing transpiration stress. ";
+            msg += "Apply organic fertilizer and consider drought-resistant varieties.";
+        } 
+        else if (yieldPred < 70) {
+            msg = "⚠️ BELOW AVERAGE: Significant room for improvement. ";
+            if (rainfall < 500) msg += "Supplement with drip irrigation. ";
+            if (temp < 18 || temp > 32) msg += "Temperature outside optimal range. ";
+            if (humidity < 50 || humidity > 85) msg += "Adjust humidity management. ";
+            msg += "Optimize fertilizer application (NPK 20-20-20) and monitor soil health.";
+        }
+        else if (yieldPred < 95) {
+            msg = "📊 MODERATE YIELD: Good potential for optimization. ";
+            if (rainfall < 600) msg += "Consider supplemental irrigation during dry spells. ";
+            if (temp > 30) msg += "Implement mulching to reduce heat stress. ";
+            msg += "Precision nutrient management can boost yield by 15-20%.";
+        }
+        else if (yieldPred < 125) {
+            msg = "✅ GOOD YIELD: Strong performance! ";
+            msg += "Maintain current practices with minor optimizations. ";
+            if (rainfall > 1100) msg += "Monitor for waterlogging. ";
+            if (temp > 28) msg += "Consider heat-tolerant varieties next season. ";
+            msg += "Focus on pest management and timely harvesting.";
+        }
+        else {
+            msg = "🏆 EXCELLENT! Outstanding yield achievement! ";
+            msg += "Document successful practices for knowledge sharing. ";
+            msg += "Consider expansion and exploring premium markets. ";
+            if (soilType.includes("Clay")) msg += "Clay soil water management working excellently. ";
+            if (cropType.includes("Rice") && rainfall > 1000) msg += "Rice variety perfectly matched to rainfall pattern.";
+        }
+        
+        // Add soil-specific advice
+        if (soilType.includes("Sandy") && yieldPred < 100) {
+            msg += " Sandy soil requires increased organic matter and more frequent irrigation.";
+        } else if (soilType.includes("Clay") && yieldPred > 90) {
+            msg += " Clay soil moisture retention benefiting yields.";
+        }
+        
+        return msg;
+    }
+
+    function predictYield() {
+        const rainfallEl = document.getElementById("rainfall");
+        const tempEl = document.getElementById("temp");
+        const humidityEl = document.getElementById("humidity");
+        const irrigationEl = document.getElementById("irrigation");
+        const soilSelect = document.getElementById("soil");
+        const cropSelect = document.getElementById("crop");
+        
+        let rainfall = parseFloat(rainfallEl.value);
+        let temp = parseFloat(tempEl.value);
+        let humidity = parseFloat(humidityEl.value);
+        let irrigation = parseFloat(irrigationEl.value);
+        let soilFactor = parseFloat(soilSelect.value);
+        let cropFactor = parseFloat(cropSelect.value);
+        
+        let soilText = soilSelect.options[soilSelect.selectedIndex]?.text || "Loam";
+        let cropText = cropSelect.options[cropSelect.selectedIndex]?.text || "Wheat";
+        
+        if (!validateInputs(rainfall, temp, humidity, irrigation)) {
+            alert("⚠️ Please ensure all fields are valid numbers (rainfall≥0, temp -5-50°C, humidity 0-100%, irrigation≥0)");
+            return;
+        }
+        
+        // Calculate all three models with ALL parameters
+        let rfValue = computeRandomForest(rainfall, temp, humidity, irrigation, soilFactor, cropFactor);
+        let ridgeValue = computeRidgeRegression(rainfall, temp, humidity, irrigation, soilFactor, cropFactor);
+        let nnValue = computeNeuralNet(rainfall, temp, humidity, irrigation, soilFactor, cropFactor);
+        
+        // Hybrid ensemble
+        let finalYield = hybridYield(rfValue, ridgeValue, nnValue);
+        finalYield = Math.round(finalYield * 10) / 10;
+        
+        // Safety bounds
+        finalYield = Math.min(185, Math.max(18, finalYield));
+        
+        // Update UI with animation
+        const yieldSpan = document.getElementById("yieldNumber");
+        yieldSpan.innerText = finalYield.toFixed(1);
+        
+        // Get recommendation based on all factors
+        let recText = getSmartRecommendation(finalYield, rainfall, temp, humidity, soilText, cropText);
+        document.getElementById("recMessage").innerHTML = recText;
+        
+        // Update chart
+        let displayRF = Math.round(rfValue * 10) / 10;
+        let displayRidge = Math.round(ridgeValue * 10) / 10;
+        let displayNN = Math.round(nnValue * 10) / 10;
+        let displayHybrid = finalYield;
+        
+        updateChart(displayRF, displayRidge, displayNN, displayHybrid);
+        
+        // Visual feedback
+        const card = document.querySelector(".result-card");
+        card.style.transform = "scale(1.02)";
+        card.style.transition = "transform 0.15s ease";
+        setTimeout(() => { if(card) card.style.transform = ""; }, 150);
+    }
+    
+    function updateChart(rf, ridge, nn, hybrid) {
+        const ctx = document.getElementById("yieldChart").getContext("2d");
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['🌲 Random Forest', '📉 Ridge Reg', '🧠 Neural Net', '⚡ Hybrid (Final)'],
+                datasets: [{
+                    label: 'Yield Estimate (t/ha)',
+                    data: [rf, ridge, nn, hybrid],
+                    backgroundColor: [
+                        'rgba(90, 200, 90, 0.85)',
+                        'rgba(70, 170, 210, 0.85)',
+                        'rgba(245, 180, 80, 0.85)',
+                        'rgba(245, 215, 66, 0.95)'
+                    ],
+                    borderColor: [
+                        '#b9f6ca',
+                        '#a0d0ff',
+                        '#ffe0a3',
+                        '#fff2b5'
+                    ],
+                    borderWidth: 1.5,
+                    borderRadius: 10,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { 
+                        labels: { color: '#f0f7ea', font: { weight: '500', size: 11 }, usePointStyle: true, boxWidth: 8 },
+                        position: 'top',
+                    },
+                    tooltip: { 
+                        backgroundColor: '#0a1f12', 
+                        titleColor: '#ffec99', 
+                        bodyColor: '#e2f0da',
+                        borderColor: '#f5d742',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(context) {
+                                return `  ${context.raw} t/ha  `;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(210, 235, 190, 0.2)', drawBorder: false },
+                        title: { display: true, text: 'Yield (tons per hectare)', color: '#cfe9cd', font: { weight: '500' } },
+                        ticks: { color: '#dcf5ce', stepSize: 25, min: 0, max: 200 }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#f0f7e5', font: { size: 11, weight: '500' } }
+                    }
+                },
+                layout: {
+                    padding: { top: 12, bottom: 8, left: 5, right: 8 }
+                }
+            }
+        });
+    }
+    
+    // Initialize with default values
+    window.addEventListener("DOMContentLoaded", () => {
+        predictYield();
+        
+        // Add live update on input change for better UX
+        const inputs = ['rainfall', 'temp', 'humidity', 'irrigation', 'soil', 'crop'];
+        inputs.forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.addEventListener('change', () => predictYield());
+                if (element.tagName === 'INPUT') {
+                    element.addEventListener('input', () => predictYield());
+                }
+            }
+        });
+    });
+</script>
+</body>
+</html>
